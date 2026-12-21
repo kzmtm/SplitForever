@@ -36,4 +36,4 @@ jobs:
         with:
           name: SplitForever-Windows
           path: release
-      - run: python -I release/SplitForeverSetup.exe --verify
+      - run: python -I release/SplitForeverSetup-Beta8.exe --verify
