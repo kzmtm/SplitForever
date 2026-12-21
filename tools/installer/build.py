@@ -8,7 +8,7 @@ digest,name=sums.read_text().splitlines()[0].split()
 archive=OUT/name
 payload=archive.read_bytes()
 assert hashlib.sha256(payload).hexdigest()==digest
-exe=OUT/'SplitForeverSetup.exe'
+exe=OUT/'SplitForeverSetup-Beta8.exe'
 subprocess.run(['sh',HERE/'build.sh',exe],check=True)
 code=(HERE/'bootstrap.py').read_text().replace('@DIGEST@',digest).replace('@NAME@',archive.stem)
 with zipfile.ZipFile(exe,'a') as app:
