@@ -6,12 +6,12 @@ sys.path.insert(0,str(ROOT/'app'))
 from diagnostics import VERSION
 from verify import EXPECTED
 from setup_hud import MODULES
-NAME='SplitForever-'+VERSION+'-beta.1-Windows'
+NAME='SplitForever-'+VERSION+'-beta.6-Windows'
 OUT=ROOT/'dist'
 
 def package():
     OUT.mkdir(exist_ok=True)
-    files=['Setup.cmd','README.md','GUIDE.md','TESTING.md','CHANGELOG.md']
+    files=['Setup.cmd','README.md','INSTALL.md','docs/maps.png','GUIDE.md','TESTING.md','CHANGELOG.md']
     files+=['app/'+p for p in MODULES+['SplitForever.dll','verify.py','wizard.py','setup_hud.py']]
     tests=subprocess.check_output(['git','ls-files','--','app/test_*.py'],cwd=ROOT,text=True).splitlines()
     if not tests or len(files)!=len(set(files)):
