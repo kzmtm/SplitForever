@@ -1,6 +1,6 @@
 # SplitForever
 
-**A practice HUD and Kacky map browser for TrackMania United Forever on Windows.**
+**A input + grinding stats HUD and Kacky map browser for TrackMania United Forever on Windows.**
 
 See how much driving time you’ve put into a track, show your steering inputs on stream, and pick your next unfinished Kacky map without leaving the game. Press **F3** to open the menu.
 
