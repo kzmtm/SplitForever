@@ -14,15 +14,15 @@ Open a new terminal and run `py -3.12 -m tkinter`. A small test window confirms 
 
 ## 2. Download the installer
 
-[Download SplitForeverSetup.exe](https://github.com/kzmtm/SplitForever/releases/download/v0.5.0-beta.6/SplitForeverSetup.exe) from the [0.5.0 Beta 6 release](https://github.com/kzmtm/SplitForever/releases/tag/v0.5.0-beta.6). Save it somewhere you can find again. Double-click it to open the setup wizard. It includes the HUD, launcher and test suite. Python is separate.
+[Download SplitForeverSetup-Beta8.exe](https://github.com/kzmtm/SplitForever/releases/download/v0.5.0-beta.8/SplitForeverSetup-Beta8.exe). Save it somewhere you can find again. Double-click it to open the setup wizard. It includes the HUD, launcher and test suite. Python is separate.
 
-The installer and DLL are unsigned. To check your download, open PowerShell in the download folder and compare the result with **SHA256SUMS.txt** on the release page.
+The installer and DLL are unsigned. To check your download, open PowerShell in the download folder and compare the result with [SHA256SUMS.txt](https://github.com/kzmtm/SplitForever/releases/download/v0.5.0-beta.8/SHA256SUMS.txt).
 
 ```powershell
-Get-FileHash .\SplitForeverSetup.exe -Algorithm SHA256
+Get-FileHash .\SplitForeverSetup-Beta8.exe -Algorithm SHA256
 ```
 
-**ZIP option** — Download [SplitForever-0.5.0-beta.6-Windows.zip](https://github.com/kzmtm/SplitForever/releases/download/v0.5.0-beta.6/SplitForever-0.5.0-beta.6-Windows.zip). Choose **Extract All**, open the extracted folder and run **Setup.cmd** beside **app**. GitHub’s automatic source archives are intended for developers. The DLL alone cannot install the HUD.
+**ZIP option** — [Download SplitForever-0.5.0-beta.8-Windows.zip](https://github.com/kzmtm/SplitForever/releases/download/v0.5.0-beta.8/SplitForever-0.5.0-beta.8-Windows.zip). Choose **Extract All**, open the extracted folder and run **Setup.cmd** beside **app**. GitHub’s automatic source archives are intended for developers. The DLL alone cannot install the HUD.
 
 ## 3. Choose a launch mode
 

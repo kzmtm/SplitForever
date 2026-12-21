@@ -14,7 +14,7 @@ Open F3 → Kacky maps. **All** and **Edition** are selected on first use. Recor
 - Choose **All**, **Unfinned first**, then **Most finishers** to keep completed maps visible below unfinished ones.
 - Choose **Edition**, then **Worst placement** to order maps within each edition by personal rank. Missing values sort last. Use Filters → Reset all to restore defaults.
 
-To check Medal, save Medal window capture, reopen F3 → Capture, start a recording and choose **10s test with F3 open**. Leave F3 open until the countdown ends. Review the saved clip for uninterrupted stats, keys and countdown. This checks the HUD, not the settings window. If it fails, use F3 → Settings → Export log. The recording diagnostics track window readiness, refresh failures and copy recovery without storing frames.
+To check Medal, save Medal window capture, reopen F3 → Capture, start a recording and choose **10s test with F3 open**. Leave F3 open until the countdown ends. Review the saved clip for F3, stats, keys and the countdown. Switch tabs halfway through and check that the menu disappears when you close it. If it fails, use F3 → Settings → Export log. The recording diagnostics track window readiness, refresh failures and copy recovery without storing frames.
 
 The compact stats panel removes the gear, RPM gauge and unlimited-time message. Timed rounds show the remaining clock in the header. Music and docked inputs move up automatically.
 
@@ -62,9 +62,9 @@ The Left, Right, Gas and Brake fields in Settings double as keyboard bindings. L
 
 ## F3 → Capture
 
-In Medal mode F3 opens a mouse-operated menu that keeps the game in focus. Click an entry to type and click a blank part of the menu to return focus to TMUF. If the game traps your pointer, press F3 to close it and Shift+F3 to open the normal focused menu. Either way, SplitForever requests a repaint of the attached HUD copies during menu use. The F3 window itself stays outside the game recording. Test by recording a short clip with F3 open for five seconds.
+In Medal mode F3 opens a mouse-operated menu that keeps the game in focus. Click an entry to type and click a blank part of the menu to return focus to TMUF. If the game traps your pointer, press F3 to close it and Shift+F3 to open the normal focused menu. Either way, SplitForever requests a repaint of the attached HUD copies during menu use. When **Include F3 menu in Medal clips** is checked, the game also receives a read-only copy of the visible F3 controls. Test by recording a short clip with F3 open for five seconds.
 
-Medal copies stay attached when F3 opens and closes. The settings window itself remains separate from the game capture. Desktop recording can include the menu. The copies reuse unchanged items and match the visible input sample. During F3 the game child windows are raised and repainted without taking focus. A brief gap in foreground detection during switching is tolerated. Switching to another app still hides the floating panels.
+Medal copies stay attached when F3 opens and closes. The interactive settings window stays separate. The recording copy refreshes up to ten times a second and closes with F3. It masks the player ID and Discord application ID fields and the sync folder path. The rest of the visible menu can appear in clips. Desktop recording can show all fields. Desktop recording can include the menu. The copies reuse unchanged items and match the visible input sample. During F3 the game child windows are raised and repainted without taking focus. A brief gap in foreground detection during switching is tolerated. Switching to another app still hides the floating panels.
 
 Switching presets takes effect on Save & close. Both presets keep the live panels floating and respect your current borderless preference. Use windowed or borderless TMUF. Exclusive fullscreen can hide floating windows. With Medal enabled, SplitForever waits for a stable game window and draws separate copies behind the live panels. Ctrl+F10 retries only the copies. If attaching fails, the live HUD continues. Disable Medal if you see duplicated edges or reduced performance.
 
@@ -72,7 +72,7 @@ Switching presets takes effect on Save & close. Both presets keep the live panel
 
 1. Enable F3 → Capture → Medal window capture. Press F3 to save and request attachment in the current TMLoader or Direct session. Floating and Recover HUD intentionally keep both windows separate.
 2. Keep Medal on Game Recording. Go to Medal Settings → Advanced → Advanced Recording, then enable Force Window Capture. Use borderless mode. If needed, try Advanced Window Capture. Medal may change setting names between releases.
-3. Open F3 → Capture again and check the last copy status. The music panel shares the stats window. Failed copies can leave panels missing from clips. F3 stays separate to avoid flicker.
+3. Open F3 → Capture again and check the last copy status. The music panel shares the stats window. Failed copies can leave panels missing from clips. Check that **F3** appears in the copy status. Detached Kacky maps, native dialogs and standalone popup lists stay separate.
 4. Start a recording. Select Save & show 10-second test. Steer and accelerate, save a clip and check the actual video for both the countdown and the keys. The marker only tests visibility. SplitForever cannot inspect the recording.
 5. If clips stutter or panels are missing, turn off the preset and save. This uses Windows child windows, so results depend on the recording backend. It does not draw directly into the Direct3D frame.
 
@@ -102,7 +102,7 @@ Close the old HUD, game and loader before updating. Use the setup wizard → TML
 
 ## Setup wizard
 
-Run **SplitForeverSetup.exe** or use **Setup.cmd** from the extracted Windows ZIP. See [installation](INSTALL.md) for Python, optional dependencies and TMLoader.
+Run **SplitForeverSetup-Beta8.exe** or use **Setup.cmd** from the extracted Windows ZIP. See [installation](INSTALL.md) for Python, optional dependencies and TMLoader.
 
 ## Which version is running?
 
@@ -128,7 +128,7 @@ Select Kacky support during setup. Enter your hunting player ID in Settings. Ope
 
 ## Music and video • off by default
 
-1. Close the HUD. Run **SplitForeverSetup.exe** with Music support selected once with internet access. It installs PyWinRT packages into SplitForever's private Python environment. Use Windows 10 or 11 and 64-bit Python 3.11 or 3.12.
+1. Close the HUD. Run **SplitForeverSetup-Beta8.exe** with Music support selected once with internet access. It installs PyWinRT packages into SplitForever's private Python environment. Use Windows 10 or 11 and 64-bit Python 3.11 or 3.12.
 2. Choose TMLoader or Direct on the start page and complete setup.
 3. Open **F3 → Music** and enable **Show music and video on the HUD**. Press F3 again to save. For a simulated preview use **Preview demo** without installing media packages.
 4. Start playback in a player or browser that shares its session with Windows. The HUD follows the session chosen by Windows and shows the title, artist or channel when available, and playback status. Use Previous, Play/Pause and Next in F3. Unsupported buttons stay disabled. The racing HUD remains click-through.
@@ -139,7 +139,7 @@ Titles can appear on stream. SplitForever saves only the on/off preference for t
 
 1. Close the existing HUD and game. Install this version with the same launcher you used before. Either **TMLoader** in setup or **Direct** in setup collects live data. Demo mode does not log.
 2. Reproduce the problem. For input or timer issues, drive, steer both ways, respawn and restart. For map issues, open F3, refresh the Kacky list and hover over a map. Queue only if you actually want to send a request. The logger does not initiate any queue requests or add any game controls.
-3. In **F3 → Settings** select **Export log**. A folder containing one debug.log opens. If the game or HUD closes unexpectedly, run **SplitForeverSetup.exe → Export log** instead. It works without a running game or the optional packages. For a startup problem, export after trying the updated launcher.
+3. In **F3 → Settings** select **Export log**. A folder containing one debug.log opens. If the game or HUD closes unexpectedly, run **SplitForeverSetup-Beta8.exe → Export log** instead. It works without a running game or the optional packages. For a startup problem, export after trying the updated launcher.
 4. Review the file and share only that debug.log if you want help. No automatic uploads. Do not send your settings, raw error.log, account details, or database.
 
 The exporter merges recent HUD and setup events in UTC order into %LOCALAPPDATA%\SplitForever\Reports\<timestamp>\debug.log. It can include several sessions. Each event has a random session tag. The original debug.log and setup.log each rotate around 2 MiB and retain one previous file. Exported copies remain until you remove them.

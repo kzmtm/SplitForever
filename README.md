@@ -4,16 +4,20 @@
 
 See how much driving time you’ve put into a track, show your steering inputs on stream, and pick your next unfinished Kacky map without leaving the game. Press **F3** to open the menu.
 
-**[Download SplitForeverSetup.exe](https://github.com/kzmtm/SplitForever/releases/download/v0.5.0-beta.6/SplitForeverSetup.exe)** · [Installation](INSTALL.md) · [Windows ZIP and checksums](https://github.com/kzmtm/SplitForever/releases/tag/v0.5.0-beta.6)
+**[Download SplitForever 0.5.0 Beta 8 for Windows](https://github.com/kzmtm/SplitForever/releases/download/v0.5.0-beta.8/SplitForeverSetup-Beta8.exe)** · [Installation](INSTALL.md) · [ZIP and checksums](https://github.com/kzmtm/SplitForever/releases/tag/v0.5.0-beta.8)
 
-**0.5.0 Beta 6** is the first public beta. Use Windows 10 or 11, 64-bit [Python 3.12](https://www.python.org/downloads/windows/) with Tcl/Tk, and windowed or borderless TMUF. The installer is unsigned. Capture support is experimental.
+Run the supplied installer or extract the Windows ZIP and open Setup.cmd. In **F3 → Settings**, enter your Hunting ID and click **Load stats**. Check the finished and unfinished counts below the field.
+
+**Medal test** — Under **F3 → Capture**, enable **Medal window capture** and **Include F3 menu in Medal clips**. Press F3 to save, reopen it and record the open-menu test.
+
+Use Windows 10 or 11, 64-bit [Python 3.12](https://www.python.org/downloads/windows/) with Tcl/Tk, and windowed or borderless TMUF. The installer is unsigned. Capture support is experimental.
 
 ![SplitForever’s F3 menu showing the detachable Kacky browser with demo maps and filters](docs/maps.png)
 
 ## Your first session
 
 1. Install [Tomashu’s TMLoader](https://tomashu.dev/software/tmloader/) and run it once. Close it and TMUF.
-2. Run **SplitForeverSetup.exe**. Select **TMLoader → Next**, confirm the configuration file and choose **Install and start**.
+2. Run **SplitForeverSetup-Beta8.exe**. Select **TMLoader → Next**, confirm the configuration file and choose **Install and start**.
 3. Wait for **Ready**, click **Open TMLoader**, enable **SplitForever** in Products and launch TMUF. Leave setup open while you play.
 4. Press **F3** and choose **Layout & inputs** to position your HUD. Press F3 again to save and close.
 

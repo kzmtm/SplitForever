@@ -1,3 +1,11 @@
+# 0.5.0 Beta 8 — F3 recording test
+
+Medal window capture can now include the F3 top bar, dropdown pages and movable window. Turn off **Include F3 menu in Medal clips** under Capture to record only the racing widgets. The interactive menu stays separate. See the [guide](GUIDE.md) for privacy details and limitations.
+
+# 0.5.0 Beta 7 — Kacky profile fix
+
+The reader waits for both finish history and missing maps. Tables without page information no longer interrupt loading. F3 → Settings shows the profile result beside the controls. Click Load stats once to replace an incomplete Beta 6 cache.
+
 # 0.5.0 Beta 6 — First public beta
 
 Download SplitForeverSetup.exe for the complete wizard in one file. The Windows ZIP remains available for manual extraction. Both packages run the same HUD and preserve your local map data. See [installation](INSTALL.md) for Python and TMLoader setup.

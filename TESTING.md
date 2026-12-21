@@ -4,7 +4,7 @@ Record the Windows version, game build, screen resolution, display scaling, laun
 
 | Check | Expected result |
 | --- | --- |
-| Single EXE | Double-click SplitForeverSetup.exe. Verify the wizard opens, the demo works and exiting cleans up the temporary files. |
+| Single EXE | Double-click SplitForeverSetup-Beta8.exe. Verify the wizard opens, the demo works and exiting cleans up the temporary files. |
 | Clean install and update | Setup opens from a folder containing spaces. An update retains the old configuration and map totals. |
 | Launcher | TMUF starts with a single HUD. TMLoader lists 0.5.0. Finish session removes only the temporary entry. |
 | Timing | Restart a run and respawn. No time accumulates during countdown. Map A and map B retain distinct records. |

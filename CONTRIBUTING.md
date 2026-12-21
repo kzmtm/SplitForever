@@ -6,7 +6,7 @@ From the repository root run `python tools/package.py`. The script builds a test
 
 The checked-in DLL is the freestanding x86 bootstrap. From the repository root, rebuild it on Linux with `sh app/native/build.sh` using GCC with 32-bit support and GNU binutils with i386pe. Compare the output with the hash in app/verify.py. Investigate changes before updating a hash. That script also verifies the Windows loader and ordinal using 32-bit PowerShell.
 
-Build the Windows installer on Linux with the same toolchain. Run `python tools/package.py` followed by `python tools/installer/build.py`. The installer includes the exact ZIP and verifies its checksum before extraction. Run `python -I dist/SplitForeverSetup.exe --verify` to test its contents. This step bypasses the native entry point. Run the EXE on Windows to check startup. Use `python tools/check_menu.py` with a graphical display to test F3.
+Build the Windows installer on Linux with the same toolchain. Run `python tools/package.py` followed by `python tools/installer/build.py`. The installer includes the exact ZIP and verifies its checksum before extraction. Run `python -I dist/SplitForeverSetup-Beta8.exe --verify` to test its contents. This step bypasses the native entry point. Run the EXE on Windows to check startup. Use `python tools/check_menu.py` with a graphical display to test F3.
 
 Use a fresh release tag for each build. Update download links, build label and changelog together. Publish both Windows packages and SHA256SUMS.txt as release assets. Mark beta builds as prereleases.
 
