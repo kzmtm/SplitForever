@@ -1,0 +1,3 @@
+LIBRARY SplitForever.dll
+EXPORTS
+    SplitForeverEntry @1
