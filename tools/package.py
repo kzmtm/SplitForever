@@ -6,7 +6,7 @@ sys.path.insert(0,str(ROOT/'app'))
 from diagnostics import VERSION
 from verify import EXPECTED
 from setup_hud import MODULES
-NAME='SplitForever-'+VERSION+'-beta.6-Windows'
+NAME='SplitForever-'+VERSION+'-beta.8-Windows'
 OUT=ROOT/'dist'
 
 def package():

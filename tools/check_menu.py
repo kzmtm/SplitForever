@@ -4,6 +4,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 sys.argv.append('--demo')
 import overlay,tkinter as tk
+from menu_copy import Replica
 
 r=tk.Tk()
 r.tk.call('tk','scaling',96/72)
@@ -26,6 +27,11 @@ h.toggle()
 settle()
 m=h.menu
 assert m.current_page is None
+mirror=tk.Toplevel(r)
+mirror.withdraw()
+replica=Replica(tk.Canvas(mirror))
+replica.present(m)
+assert replica.widgets[btn('Settings')].cget('text')=='Settings'
 original=overlay.menu.bounds
 for width in (480,640,720,920,1280):
     overlay.menu.bounds=lambda h,w:(0,0,width,480)
@@ -53,6 +59,16 @@ for title in ['Settings','Layout & inputs','Colors','Kacky maps','Wheel','Music'
     b.event_generate('<Leave>')
     b.invoke()
     assert m.pinned
+    replica.present(m)
+    assert replica.widgets[b].cget('background')==b.cget('background')
+    if title=='Settings':
+        source=h.inputs['pid']
+        assert source.get()=='0' and replica.widgets[source].get()=='•'
+        assert not replica.widgets[btn('Load stats')].cget('command')
+    if title=='Kacky maps':
+        assert replica.widgets[h.maps.list].find_all()
+    if title=='Capture':
+        assert h.checks['record_menu'].get()
     b.invoke()
     settle()
     assert m.current_page is None
@@ -71,6 +87,9 @@ settle()
 assert not h.map_window and h.onmaps and h.maps.query.get()=='200' and h.maps.uid=='200'
 btn('Window').invoke()
 settle()
+replica.present(h.menu)
+assert replica.widgets[btn('Top bar')].cget('text')=='Top bar'
+mirror.destroy()
 h.toggle()
 h.toggle()
 settle()
