@@ -16,7 +16,9 @@ def resources(legacy=False):
     dll=(SRC/'SplitForever.dll').read_bytes()
     stream=io.BytesIO()
     with zipfile.ZipFile(stream,'w') as z:
-        z.writestr(zipfile.ZipInfo('SplitForever.dll'),dll)
+        entry=zipfile.ZipInfo('SplitForever.dll')
+        entry.create_system=3  # Match the original feed on Windows and Linux.
+        z.writestr(entry,dll)
     payload=stream.getvalue()
     version=dict(executable='SplitForever.dll',download_link=URL+name,
                  hash_sha256=hashlib.sha256(payload).hexdigest(),changelog='Added ordinal 1 and Windows load check' if legacy else 'SplitForever 0.5.0 Beta 6 launcher')

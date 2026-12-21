@@ -31,6 +31,13 @@ class ProfileLedger(Ledger):
     def __init__(self,path,pid):
         ensure(PID.fullmatch(pid))
         super().__init__(path)
+        try:
+            self._open_profile(pid)
+        except Exception:
+            self.db.close()
+            raise
+
+    def _open_profile(self,pid):
         self.pid=pid
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS owner(pid TEXT PRIMARY KEY, device TEXT, rev INTEGER)')
