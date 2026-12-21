@@ -163,7 +163,7 @@ class Wizard:
             tk.Entry(row,textvariable=self.cfg,bg=CARD,fg=INK,insertbackground=INK,relief='flat',
                      font=('Segoe UI',10)).pack(side='left',fill='x',expand=True,ipady=8,padx=(0,8))
             self.button(row,'Browse…',self.browse).pack(side='right')
-            tk.Checkbutton(self.page,text='Use the 0.1.1 compatibility listing (same Beta 6 HUD)',
+            tk.Checkbutton(self.page,text='Use the 0.1.1 compatibility listing (same Beta 8 HUD)',
                            variable=self.legacy,bg=BG,fg=INK,selectcolor=CARD,anchor='w',
                            font=('Segoe UI',10)).pack(fill='x')
             note='Close TMUF and TMLoader. Setup temporarily adds '+URL+' to this config. Use Open TMLoader when ready and keep setup open.'

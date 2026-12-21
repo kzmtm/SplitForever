@@ -59,6 +59,14 @@ def build(tk,h,parent):
         tk.Checkbutton(frame,text=text,variable=var,command=lambda v=var,o=other:choose(v,o),
                        bg=PANEL,fg=MINT,activebackground=PANEL,activeforeground=WHITE,
                        selectcolor=BG,anchor='w',padx=8,pady=5,font=('Segoe UI',11,'bold')).pack(fill='x',pady=3)
+    record=h.checks['record_menu']=tk.BooleanVar(value=h.cfg.get('record_menu',True))
+    def record_changed():
+        h.cfg['record_menu']=bool(record.get())
+        if not h.cfg['record_menu']:
+            h.copies.close_menu()
+        update()
+    tk.Checkbutton(frame,text='Include F3 menu in Medal clips',variable=record,command=record_changed,
+                   bg=PANEL,fg=WHITE,selectcolor=BG,anchor='w',padx=8,pady=5).pack(fill='x',pady=2)
     update()
     h.refresh_capture=update
     line('Medal on Windows',WHITE,11,True)
@@ -150,6 +158,8 @@ class Copies:
     def reset(self):
         for key in list(self.views):
             self.drop(key)
+        self.menu_at=0
+        self.menu_source=None
         self.host=None
         self.refresh_at=0
         self.failed=False
@@ -172,11 +182,13 @@ class Copies:
                 w.attributes('-transparentcolor',color)
             c=self.tk.Canvas(w,bg=color,highlightthickness=0)
             c.pack(fill='both',expand=True)
+            if key=='F3':
+                win.menu_focus(w)
             w.deiconify()
             w.update_idletasks()
             if not win.attach(w,h.host):
                 raise OSError('Capture copy attachment failed')
-            w.attributes('-alpha',1.0 if key=='inputs' else .94)
+            w.attributes('-alpha',1.0 if key in ('inputs','F3') else .94)
             h.clickthrough(True,w)
             self.views[key]=(w,Retained(c),color)
         w,c,_=self.views[key]
@@ -185,11 +197,52 @@ class Copies:
             c.box=box
         return c
 
+    def close_menu(self):
+        self.drop('F3')
+        self.retry_at.pop('F3',None)
+        self.refresh_misses.pop('F3',None)
+        self.menu_at=0
+        self.menu_source=None
+
+    def menu_view(self,h,win,now,browsing):
+        m=h.menu
+        if not browsing or getattr(m,'recordable_f3',False) is not True or not h.cfg.get('record_menu',True):
+            self.close_menu()
+            return
+        if self.menu_source is not m:
+            self.close_menu()
+            self.menu_source=m
+        if now<max(self.menu_at,self.retry_at.get('F3',0)):
+            return
+        self.menu_at=now+.10
+        try:
+            from menu_copy import Replica
+            game=win.screen(h.host)
+            if not game or not m.winfo_viewable():
+                self.drop('F3')
+                return
+            box=(m.winfo_rootx()-game[0],m.winfo_rooty()-game[1],
+                 m.winfo_width(),m.winfo_height())
+            if min(box[2:])<2:
+                self.drop('F3')
+                return
+            view=self.view(h,'F3',box,BG)
+            if not hasattr(view,'replica'):
+                view.replica=Replica(view.canvas)
+            view.replica.present(m)
+            self.retry_at.pop('F3',None)
+        except Exception as exc:
+            self.drop('F3')
+            self.retry_at['F3']=now+2
+            trace.error('menu_copy',exc)
+
     def sync(self,h,active):
         if self.host!=h.host:
             self.reset()
             self.host=h.host
         browsing=bool(h.menu and not getattr(h,'menu_hidden',False))
+        if not browsing and self.menu_source is not None:
+            self.close_menu()
         if not h.host or h.juking or (not active and not browsing):
             for key in list(self.views):
                 self.drop(key)
@@ -226,9 +279,13 @@ class Copies:
                 self.drop(key)
                 self.retry_at[key]=now+2
                 trace.error('capture_copy',exc)
+        if browsing:
+            self.menu_view(h,win,now,browsing)
         if browsing and now>=self.refresh_at:
             self.refresh_at=now+.10
-            for key,(widget,canvas,_) in list(self.views.items()):
+            # Raise F3 last, including after a failed HUD/input view is rebuilt.
+            for key in sorted(self.views,key=lambda name:name=='F3'):
+                widget,canvas,_=self.views[key]
                 try:
                     result=win.refresh_copy(widget,h.host)
                 except Exception as exc:
@@ -245,7 +302,10 @@ class Copies:
         elif not browsing:
             self.refresh_at=0
             self.refresh_misses.clear()
+        previous=self.status
         self.failed=bool(self.retry_at)
         self.status='Recording copies • '+(' + '.join(self.views) or 'none')
         if self.failed:
             self.status+=' • retrying'
+        if self.status!=previous and browsing and getattr(h.menu,'current_page',None)=='capture':
+            h.refresh_capture()

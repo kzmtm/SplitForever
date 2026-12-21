@@ -148,3 +148,70 @@ class Hunting(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'No verified'):
             self.simulate([{}]+[{i:str(i+20) for i in range(1,16)}]*4,'4',arrows=False)
         self.win.next_page.assert_not_called()
+
+class ProfileReader(unittest.TestCase):
+    def test_racing_tables(self):
+        page=MagicMock()
+        page.goto.return_value.status=200
+        rows=[(['missing'],[(f'maps.php?uid=m{i}',f'Kackiest Kacky #–{i}') for i in range(1,211)])]
+        def finish_loading(*args,**kwargs):
+            rows.extend((['date','map',str(i)],[(f'maps.php?uid=f{i}',f'Kackiest Kacky #{i}')]) for i in range(1,412))
+        page.wait_for_function.side_effect=finish_loading
+        page.locator.return_value.evaluate_all.side_effect=lambda script:list(rows)
+        data=club.checked_profile(club.table(page,club.player_url('12')))
+        page.evaluate.assert_not_called()
+        self.assertEqual(club.profile_summary(data),'411 finished  •  210 unfinished  •  621 maps')
+        self.assertEqual(data['m169']['n'],'-169')
+        self.assertTrue(data['f411']['status'].startswith('Rank #411 '))
+
+    def test_wait_failure(self):
+        page=MagicMock()
+        page.goto.return_value.status=200
+        page.wait_for_function.side_effect=TimeoutError()
+        with self.assertRaisesRegex(ValueError,'history'):
+            club.table(page,club.player_url('12'))
+        page.locator.assert_not_called()
+
+    def test_unreadable_rank(self):
+        with self.assertRaisesRegex(ValueError,'Incomplete'):
+            club.checked_profile([(['missing'],[('maps.php?uid=A','Kacky #1')]),
+                (['date','map','loading'],[('maps.php?uid=B','Kacky #2')])])
+
+    def test_unavailable_site(self):
+        page=MagicMock()
+        page.goto.return_value.status=503
+        with self.assertRaisesRegex(ValueError,'HTTP 503'):
+            club.table(page,club.player_url('12'))
+
+    def test_pagination_javascript(self):
+        import shutil,subprocess
+        node=shutil.which('node')
+        if not node:
+            self.skipTest('JavaScript regression test requires Node.js')
+        script="""
+        const assert=require('node:assert/strict')
+        let draws=[]
+        const tables=[undefined,null,{pages:1},{pages:3,serverSide:true},{pages:4}].map(info=>({
+            tBodies:[{}],page:{info:()=>info,len:n=>({draw:reset=>draws.push([n,reset])})}
+        }))
+        tables.push({tBodies:[]},{tBodies:[{}]})
+        const document={querySelectorAll:()=>tables}
+        const window={jQuery:Object.assign(el=>({DataTable:()=>el}),{fn:{dataTable:{isDataTable:()=>true}}})}
+        const expand=""" + club.EXPAND_TABLES + """
+        expand()
+        assert.deepEqual(draws,[[-1,false]])
+        const ready=""" + club.PROFILE_READY + """
+        let values={}
+        document.getElementById=id=>({tBodies:[{querySelector:()=>values[id]==='ok',innerText:values[id]}]})
+        for(const first of ['history','missing']){
+            values={history:'Loading...',missing:'Loading...'}
+            values[first]='ok'
+            assert.equal(ready(),false)
+            const other=first==='history'?'missing':'history'
+            values[other]='ok'
+            assert.equal(ready(),true)
+            values[other]='No data available in table'
+            assert.equal(ready(),true)
+        }
+        """
+        subprocess.run([node,'-e',script],check=True,timeout=15)

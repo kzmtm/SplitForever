@@ -180,6 +180,27 @@ class Visibility(unittest.TestCase):
         self.assertIsNone(self.visit())
         self.assertEqual(self.visit('Kackiest Kacky #4',live='Live'),'Live')
 
+    def test_partial_profile_keeps_cache(self):
+        h=self.h
+        h.cfg['pid']='12'
+        h.data['12']={uid:dict(n=uid,uid=uid,status='Unfinished') for uid in ('1','2')}
+        h.events.put(('kk','12',{'1':h.data['12']['1']},''))
+        h.poll()
+        self.assertEqual(len(h.data['12']),2)
+        self.assertIn('Kept cached',h.profile_messages['12'])
+
+    def test_updated_player_during_fetch(self):
+        h=self.h
+        h.job=MagicMock()
+        h.cfg['pid']='12'
+        h.loadkk()
+        h.cfg['pid']='34'
+        h.loadkk()
+        h.events.put(('kk','12',None,'Failed'))
+        h.poll()
+        self.assertEqual(h.job.call_args.args[:2],('kk','34'))
+        self.assertEqual(h.fetching,'34')
+
     def test_async_refresh_only_matches_current_visit(self):
         h=self.h
         self.assertIsNone(self.visit())
@@ -414,3 +435,65 @@ class Visibility(unittest.TestCase):
         self.assertIs(h.copies.views['HUD'][0],before['HUD'][0])
         self.assertIsNot(h.copies.views['inputs'][0],before['inputs'][0])
         self.assertEqual(self.win.attach.call_count,3)
+
+    def open_recorded_menu(self):
+        h=self.h
+        h.settle_window(45,h.stable_since+2)
+        h.paint()
+        h.copies.sync(h,True)
+        h.menu=MagicMock(recordable_f3=True,current_page=None)
+        h.menu_hidden=False
+        h.menu.winfo_viewable.return_value=True
+        h.menu.winfo_rootx.return_value=-1200
+        h.menu.winfo_rooty.return_value=120
+        h.menu.winfo_width.return_value=900
+        h.menu.winfo_height.return_value=54
+        self.win.screen.return_value=(-1280,120,1280,720)
+        self.win.refresh_copy.return_value=True
+        return h
+
+    def test_f3_copy_independent_lifecycle(self):
+        h=self.open_recorded_menu()
+        before=dict(h.copies.views)
+        h.copies.sync(h,True)
+        self.assertEqual(set(h.copies.views),{'HUD','inputs','F3'})
+        w,view,_=h.copies.views['F3']
+        self.assertIsNot(w,h.menu)
+        self.assertEqual(view.box,(80,0,900,54))
+        self.assertIs(self.win.refresh_copy.call_args.args[0],w)
+        self.assertTrue(all(c.args[0] is not h.menu for c in self.win.attach.call_args_list))
+        h.menu.winfo_height.return_value=555
+        h.copies.menu_at=0
+        h.copies.sync(h,False)
+        self.assertIs(w,h.copies.views['F3'][0])
+        self.assertEqual(view.box,(80,0,900,555))
+        h.menu_hidden=True
+        h.copies.sync(h,True)
+        self.assertEqual(h.copies.views,before)
+        w.destroy.assert_called_once()
+        h.menu_hidden=False
+        h.copies.sync(h,True)
+        self.assertIn('F3',h.copies.views)
+        h.menu=None
+        h.copies.sync(h,True)
+        self.assertEqual(h.copies.views,before)
+
+    def test_f3_opt_out_and_failure_keep_racing_copies(self):
+        h=self.open_recorded_menu()
+        before=dict(h.copies.views)
+        h.cfg['record_menu']=False
+        h.copies.sync(h,True)
+        self.assertEqual(h.copies.views,before)
+        h.cfg['record_menu']=True
+        self.win.attach.return_value=False
+        h.copies.sync(h,True)
+        self.assertEqual(h.copies.views,before)
+        self.assertIn('F3',h.copies.retry_at)
+        self.win.attach.return_value=True
+        h.copies.retry_at.clear()
+        h.copies.menu_at=0
+        h.copies.sync(h,True)
+        self.assertIn('F3',h.copies.views)
+        h.juking=True
+        h.copies.sync(h,True)
+        self.assertFalse(h.copies.views)

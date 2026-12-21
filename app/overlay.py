@@ -113,6 +113,9 @@ class Dashboard(QueueActions):
         self.menu=self.f=None
         self.events=queue.Queue()
         self.profile={}
+        self.profile_messages={}
+        self.fetching=False
+        self.next_pid=None
         self.replay=self.image=self.notice=''
         self.held=False
         self.last=self.began=time.monotonic()
@@ -197,7 +200,7 @@ class Dashboard(QueueActions):
         values=preferences.snapshot(self.cfg,self.recover,self.saved_layout,
                                     getattr(self,'temporary_layout',{}))
         if self.menu and hasattr(self,'checks'):
-            for k in ('capture','medal','showstats','showkeys','keylabels','pedals','borderless','media'):
+            for k in ('capture','medal','showstats','showkeys','keylabels','pedals','borderless','media','record_menu'):
                 if k in self.checks:
                     values[k]=self.checks[k].get()
         data=json.dumps(values,sort_keys=True)
@@ -421,6 +424,7 @@ class Dashboard(QueueActions):
         if not self.map_window and self.maps.ticket:
             self.maps.frame.after_cancel(self.maps.ticket)
         self.wheel.cancel()
+        self.copies.close_menu()
         self.menu.destroy()
         self.menu=None
         if self.map_window:
@@ -573,10 +577,15 @@ class Dashboard(QueueActions):
             self.notice='Demo only'
         elif not re.fullmatch('[0-9]{1,10}',pid):
             self.notice='Invalid player ID'
-        elif not getattr(self,'fetching',False):
-            self.fetching=True
-            self.notice='Loading Kacky profile in headless Edge…'
+        elif self.fetching:
+            self.next_pid=pid if pid!=self.fetching else None
+            self.notice='Profile refresh queued' if self.next_pid else 'Loading Kacky profile…'
+        else:
+            self.fetching=pid
+            self.notice='Loading Kacky profile in Edge…'
+            self.profile_messages[pid]=self.notice
             self.job('kk',pid,club.fetch)
+
     def poll(self):
         while not self.events.empty():
             kind,token,result,error=self.events.get()
@@ -632,8 +641,13 @@ class Dashboard(QueueActions):
                 if result:
                     self.replay,self.image=result
                 self.notice=error or 'TMX replay list ready'
-            else:
+            elif kind=='kk':
                 self.fetching=False
+                message=error or 'Kacky profile unavailable. Try Refresh.'
+                previous=self.catalogue(token)
+                if result and len(result)<len(previous):
+                    result=None
+                    message='Incomplete profile. Kept cached maps. Try Refresh.'
                 if result:
                     self.data[token]=result
                     if token==self.cfg["pid"]:
@@ -641,12 +655,22 @@ class Dashboard(QueueActions):
                     self.updated[token]=time.strftime('%d %b %H:%M')
                     self.profile[token]={m['n']:m['status'] for m in result.values()}
                     self.fins={k:v for k,v in self.fins.items() if k[0]!=token}
-                    club.persist(HOME,token,result)
-                    if (self.menu or self.map_window) and self.player()==token:
-                        self.maps.refresh()
+                    message=club.profile_summary(result)
+                    try:
+                        club.persist(HOME,token,result)
+                    except OSError as exc:
+                        trace.error('profile_cache',exc)
+                        message+='  •  Could not save cache'
+                self.profile_messages[token]=message
+                if self.player()==token:
+                    self.notice=message
+                    if self.menu or self.map_window:
+                        self.maps.refresh(True)
                 if self.menu and self.onwheel:
                     self.wheel.refresh()
-                self.notice=error or f'Loaded {len(result)} Kacky results'
+                queued,self.next_pid=self.next_pid,None
+                if queued and queued==self.player():
+                    self.loadkk()
 
     def tick(self):
         now=time.monotonic()

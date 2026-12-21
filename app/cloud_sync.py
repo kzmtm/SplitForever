@@ -301,6 +301,7 @@ def panel(h,top):
     line('On both PCs, select the same private folder in OneDrive or Google Drive. Access comes from the drive account. Your Kacky ID only selects the profile.')
     line('Syncs confirmed map IDs, playtime, respawns, finishes and favorites. Current sessions and provisional totals stay on this PC.',MUTED)
     path=line('',MUTED)
+    path.private_capture=True
     state=line('',MINT)
     def update():
         if not top.winfo_exists():

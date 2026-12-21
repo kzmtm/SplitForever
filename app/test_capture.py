@@ -38,7 +38,8 @@ class CaptureTests(unittest.TestCase):
             cp.build(tk,h,Mock())
         self.assertIn('capture',h.checks)
         h.checks['capture'].get.return_value=True
-        tk.Checkbutton.call_args.kwargs['command']()
+        controls={c.kwargs['text']:c.kwargs['command'] for c in tk.Checkbutton.call_args_list}
+        controls['Desktop capture   •   Floating panels']()
         self.assertIn('restart',tk.Label.return_value.config.call_args.kwargs['text'])
 
 class MedalFrames(unittest.TestCase):

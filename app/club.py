@@ -53,10 +53,64 @@ def personal(rows,pid):
                 return int(val)
     return None
 
+# Kacky loads these independently. A link in #missing can appear while
+# #history is still displaying its initial loading placeholder.
+PROFILE_READY = r"""() => ['history','missing'].every(id => {
+    const table=document.getElementById(id)
+    if(!table || !table.tBodies.length) return false
+    const body=table.tBodies[0]
+    if(body.querySelector('a[href*="uid="]')) return true
+    return /^(no data available in table|no matching records found|no records found)$/i.test(body.innerText.trim())
+})"""
+
+def profile_rows(page):
+    try:
+        page.wait_for_function(PROFILE_READY,timeout=30000,polling=150)
+    except Exception as exc:
+        trace.error('profile_wait',exc)
+        raise ValueError('Kacky history or missing maps did not load. Check Open profile and retry.') from exc
+    rows=page.locator('#history tbody tr, #missing tbody tr').evaluate_all("""rows=>rows.map(r=>[
+        Array.from(r.cells,c=>c.innerText.trim()),
+        Array.from(r.querySelectorAll('a[href*="uid="]'),a=>[a.href,a.innerText.trim()])])""")
+    return rows
+
+def checked_profile(rows):
+    data=catalog(rows)
+    # Every linked map must parse, including negative numbers and grouped no-fins.
+    for cells,links in rows:
+        for href,label in links:
+            row=data.get(param(href,'uid'))
+            if not row or row['n']!=number(label) or (len(cells)==3 and row['status']=='Unfinished'):
+                raise ValueError('Incomplete Kacky profile. Kept previous results. Try Refresh.')
+    return data
+
+# Scroll headers can look like DataTables but have no pagination metadata.
+EXPAND_TABLES = """() => {
+    const jq=window.jQuery
+    const api=jq?.fn?.dataTable
+    if(typeof api?.isDataTable !== 'function') return
+    for(const el of document.querySelectorAll('table')){
+        if(!el.tBodies.length || !api.isDataTable(el)) continue
+        const t=jq(el).DataTable?.()
+        const info=t?.page?.info?.()
+        if(info?.pages > 1 && !info.serverSide && typeof t.page.len === 'function'){
+            t.page.len(-1).draw(false)
+        }
+    }
+}"""
+
 def table(page,url,all_rows=False):
-    res=page.goto(url,wait_until='domcontentloaded',timeout=30000)
+    try:
+        res=page.goto(url,wait_until='domcontentloaded',timeout=30000)
+    except Exception as exc:
+        trace.error('hunting_navigation',exc)
+        raise ValueError('Cannot reach Kacky Hunting. Check Open profile and retry.') from exc
     trace.event('hunting_page',page=urlsplit(url).path.split('/')[-1],status=res.status if res else None)
-    page.locator('tbody a').first.wait_for(timeout=17000)
+    if res and res.status>=400:
+        raise ValueError(f'Kacky Hunting returned HTTP {res.status}. Try again later.')
+    if urlsplit(url).path.endswith('/players.php'):
+        return profile_rows(page)
+    page.locator('tbody a').first.wait_for(state='attached',timeout=30000)
     selectors=page.locator('select:has(option[value="-1"])')
     if selectors.count():
         for i in range(selectors.count()):
@@ -66,17 +120,7 @@ def table(page,url,all_rows=False):
         page.wait_for_timeout(450)
     elif all_rows:
         page.wait_for_timeout(350)
-    # Include client-side DataTables pages even when the length menu is hidden.
-    page.evaluate('''() => {
-        const api=window.jQuery?.fn?.dataTable
-        if (!api?.isDataTable) return
-        for(const el of document.querySelectorAll('table')){
-            if(!api.isDataTable(el)) continue
-            const t=window.jQuery(el).DataTable()
-            const info=t.page.info()
-            if(info.pages>1 && !info.serverSide) t.page.len(-1).draw(false)
-        }
-    }''')
+    page.evaluate(EXPAND_TABLES)
     return page.locator('tbody tr').evaluate_all("""rows=>rows.map(r=>[
         Array.from(r.cells,c=>c.innerText.trim()),
         Array.from(r.querySelectorAll('a[href]'),a=>[a.href,a.innerText.trim()])])""")
@@ -85,9 +129,13 @@ def edge(fn):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        raise ValueError('Select Kacky support in Setup.cmd.')
+        raise ValueError('Select Kacky support in SplitForever setup and reinstall.')
     with sync_playwright() as playwright:
-        browser=playwright.chromium.launch(channel='msedge',headless=True)
+        try:
+            browser=playwright.chromium.launch(channel='msedge',headless=True)
+        except Exception as exc:
+            trace.error('edge_start',exc)
+            raise ValueError('Could not start Microsoft Edge. Check Edge and rerun setup with Kacky support.') from exc
         try:
             page=browser.new_page()
             page.route('**/*',lambda r:r.abort() if r.request.resource_type in ('image','media','font') else r.continue_())
@@ -98,13 +146,17 @@ def edge(fn):
 def fetch(pid):
     url=player_url(pid)
     def read(page):
-        data=catalog(table(page,url))
+        data=checked_profile(table(page,url))
         try:
             merge(data,table(page,BASE+'records.php?edition=0',True))
         except Exception as exc:
             trace.error('hunting_records',exc)
         return data
     return edge(read)
+
+def profile_summary(data):
+    missing=sum(row['status']=='Unfinished' for row in data.values())
+    return f'{len(data)-missing} finished  •  {missing} unfinished  •  {len(data)} maps'
 
 def visits(token):
     pid,uid=token

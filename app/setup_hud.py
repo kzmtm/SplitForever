@@ -7,7 +7,7 @@ from http.client import HTTPConnection
 from diagnostics import trace,VERSION
 SRC=Path(__file__).resolve().parent
 URL='http://127.0.0.1:48763/'
-MODULES=['cloud_sync.py','preferences.py','palette.py','input_window.py','capture_panel.py','input_panel.py','kacky_wheel.py','nowplaying.py','diagnostics.py','overlay.py','telemetry.py','core.py','services.py','club.py','windowing.py','display_mode.py','reader.py','digits.json','browser_panel.py','menu.py','jukebox.py']
+MODULES=['menu_copy.py','cloud_sync.py','preferences.py','palette.py','input_window.py','capture_panel.py','input_panel.py','kacky_wheel.py','nowplaying.py','diagnostics.py','overlay.py','telemetry.py','core.py','services.py','club.py','windowing.py','display_mode.py','reader.py','digits.json','browser_panel.py','menu.py','jukebox.py']
 
 def resources(legacy=False):
     # Both entries use the same verified bootstrap. Serve only one at a time.
@@ -21,7 +21,7 @@ def resources(legacy=False):
         z.writestr(entry,dll)
     payload=stream.getvalue()
     version=dict(executable='SplitForever.dll',download_link=URL+name,
-                 hash_sha256=hashlib.sha256(payload).hexdigest(),changelog='Added ordinal 1 and Windows load check' if legacy else 'SplitForever 0.5.0 Beta 6 launcher')
+                 hash_sha256=hashlib.sha256(payload).hexdigest(),changelog='Added ordinal 1 and Windows load check' if legacy else 'SplitForever 0.5.0 Beta 8 launcher')
     product=dict(name='SplitForever',author='SplitForever',type='modification',
                  description='Per-map practice dashboard for TM Forever',homepage='',versions={number:version})
     feed=dict(api=1,game='TmForever',products={'SplitForever':product})

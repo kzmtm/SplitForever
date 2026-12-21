@@ -220,6 +220,12 @@ def menu_visibility(h,active,now):
         h.menu.withdraw()
 
 def update_fields(h,uid,replay,status):
+    if 'profile_status' in vars(h):
+        pid=h.player()
+        text=h.profile_messages.get(pid,'Enter your numeric Hunting ID and click Load stats.')
+        if text!=h.last_profile_text:
+            h.profile_status.config(text=text)
+            h.last_profile_text=text
     values=(uid,bool(replay),status)
     old=h.menu_values
     if old==values:
@@ -318,6 +324,7 @@ def open_menu(h):
     def field(k,txt,width):
         tk.Label(r,text=txt,fg=WHITE,bg=BG,font=('Segoe UI',10)).pack(side='left',padx=5)
         ent=tk.Entry(r,bg=PANEL,fg=MINT,insertbackground=WHITE,relief='flat',font=('Consolas',11),width=width)
+        ent.private_capture=k in ('pid','app')
         ent.insert(0,h.cfg[k])
         ent.pack(side='left',fill='x',expand=True,ipady=4)
         h.inputs[k]=ent
@@ -325,6 +332,8 @@ def open_menu(h):
     field('pid','Kacky player ID',10)
     add('Load stats',h.loadkk)
     add('Open profile',h.openkk)
+    h.profile_status=label('')
+    h.last_profile_text=None
     import cloud_sync
     r=row()
     field('app','Discord application ID',20)
@@ -487,6 +496,7 @@ def open_menu(h):
             height+=min(610,max(220,pages[m.current_page].winfo_reqheight()+100))
         return (box[2]-w)//2,0,w,min(box[3],height)
     m.f3_rect=rect
+    m.recordable_f3=True
     def size():
         position(m,bounds(h,m),rect())
     def cancel(which):
@@ -518,7 +528,7 @@ def open_menu(h):
                 if h.onmaps:
                     h.load_inventory()
                     h.maps.refresh(True)
-                if h.player() and not h.catalogue(h.player()) and not h.demo:
+                if h.player() and h.player() not in h.profile_messages and not h.demo:
                     h.loadkk()
                 if h.onwheel:
                     h.wheel.refresh()
