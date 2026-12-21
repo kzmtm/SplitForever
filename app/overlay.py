@@ -1,6 +1,6 @@
 import os,sys,time,threading,queue,webbrowser,json,sqlite3,traceback,re
 from pathlib import Path
-import diagnostics,preferences
+import diagnostics,preferences,cloud_sync
 from diagnostics import trace
 if __name__=='__main__' and '--demo' not in sys.argv:
     trace.begin('hud')
@@ -28,6 +28,7 @@ GOLD='#ffd282'
 from jukebox import QueueActions
 
 class Dashboard(QueueActions):
+    map_window=None
     def __init__(self,root):
         self.samples=diagnostics.Samples()
         self.root=root
@@ -73,6 +74,9 @@ class Dashboard(QueueActions):
         self.path=HOME/'settings.json'
         if not DEMO:
             self.cfg.update(preferences.read(self.path))
+        self.cloud=None
+        if not DEMO and isinstance(self.cfg['pid'],str) and cloud_sync.PID.fullmatch(self.cfg['pid']) and (HOME/('maps-'+self.cfg['pid']+'.sqlite3')).is_file():
+            cloud_sync.set_player(self,self.cfg['pid'])
         self.cfg.setdefault('medal',False)
         self.cfg.setdefault('dock_inputs',bool(self.cfg['medal']))
         self.next_save=0
@@ -370,6 +374,12 @@ class Dashboard(QueueActions):
                 self.show_hud()
         elif front and self.root.state()!='withdrawn':
             self.root.withdraw()
+        if self.map_window and front:
+            if active and not self.juking and not self.verify_request:
+                if self.map_window.state()=='withdrawn':
+                    self.map_window.deiconify()
+            elif self.map_window.state()!='withdrawn':
+                self.map_window.withdraw()
         if self.menu and front:
             menu.menu_visibility(self,active,now)
 
@@ -398,6 +408,8 @@ class Dashboard(QueueActions):
                 return
         for k in ('gas','brake','left','right'):
             fields[k]=fields[k][:7] or self.cfg[k]
+        if not DEMO and fields['pid']!=self.cfg['pid']:
+            cloud_sync.set_player(self,fields['pid'])
         self.cfg.update(fields)
         self.cfg.update({k:v.get() for k,v in self.checks.items()})
         self.display_check=0
@@ -406,11 +418,13 @@ class Dashboard(QueueActions):
         self.ledger.restarts=self.cfg['restarts']
         if not self.save():
             return
-        if self.maps.ticket:
+        if not self.map_window and self.maps.ticket:
             self.maps.frame.after_cancel(self.maps.ticket)
         self.wheel.cancel()
         self.menu.destroy()
         self.menu=None
+        if self.map_window:
+            self.maps.refresh(True)
         self.switch_capture()
         self.geometry()
         self.clickthrough(True)
@@ -577,7 +591,7 @@ class Dashboard(QueueActions):
                     except OSError as exc:
                         trace.error('map_cache',exc)
                 self.notice=error or f'Loaded {len(result)} public maps'
-                if self.menu and self.onmaps:
+                if (self.map_window or (self.menu and self.onmaps)):
                     self.maps.refresh()
                 continue
             if kind=='editions':
@@ -585,7 +599,7 @@ class Dashboard(QueueActions):
                 if result:
                     self.editions.update(result)
                 self.notice=error or 'Edition records loaded'
-                if self.menu and self.onmaps and self.maps.limits[0]:
+                if (self.map_window or (self.menu and self.onmaps)) and self.maps.limits[0]:
                     self.maps.refresh(load=bool(result))
                 if self.menu and self.onwheel:
                     self.wheel.refresh()
@@ -605,7 +619,7 @@ class Dashboard(QueueActions):
                 else:
                     self.busy_fins=False
                     self.fins[token]=result
-                if self.menu and self.onmaps and self.maps.uid:
+                if (self.map_window or (self.menu and self.onmaps)) and self.maps.uid:
                     self.maps.render()
                     if not self.maps.ticket:
                         self.maps.fetch(self.maps.uid)
@@ -628,7 +642,7 @@ class Dashboard(QueueActions):
                     self.profile[token]={m['n']:m['status'] for m in result.values()}
                     self.fins={k:v for k,v in self.fins.items() if k[0]!=token}
                     club.persist(HOME,token,result)
-                    if self.menu and self.player()==token:
+                    if (self.menu or self.map_window) and self.player()==token:
                         self.maps.refresh()
                 if self.menu and self.onwheel:
                     self.wheel.refresh()
@@ -736,6 +750,8 @@ class Dashboard(QueueActions):
             self.save()
         if now-self.last>1:
             l.flush()
+            if self.cloud and self.cloud.tick(now) and (self.map_window or (self.menu and self.onmaps)):
+                self.maps.refresh(True)
             self.last=now
         app=self.cfg['app']
         self.presence.want=(app,activity(self.f.name,l.active,self.f.left,self.image,time.time())
@@ -829,11 +845,13 @@ class Dashboard(QueueActions):
             def label_key(x,y,text,size,color,anchor,face):
                 put(168+(x-168)*factor,top+(y-156)*factor,text,size*factor,color,anchor,face)
             input_panel.draw(tile,label_key,self.keys_panel.read_sample(f),self.cfg)
+        if (self.map_window or (self.menu and self.onmaps)) and time.monotonic()-getattr(self,'last_render',0)>.9:
+            self.last_render=time.monotonic()
+            self.maps.render()
+            if self.map_window:
+                self.map_window.note.config(text=self.notice or 'F3 opens settings independently')
         if self.menu:
             self.refresh_music()
-            if self.onmaps and time.monotonic()-getattr(self,'last_render',0)>.9:
-                self.last_render=time.monotonic()
-                self.maps.render()
             status=('Logging error   •   ' if trace.failed else '')+'Discord   '+self.presence.status+'    •    '+(self.mode.status if self.mode else 'Demo')+'\n'+self.notice
             menu.update_fields(self,l.uid,self.replay,status)
 
@@ -843,6 +861,8 @@ class Dashboard(QueueActions):
         if self.mode:
             self.mode.restore()
         self.ledger.flush()
+        if self.cloud:
+            self.cloud.close()
         self.save()
         self.root.destroy()
 

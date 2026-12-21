@@ -4,7 +4,7 @@ import json, os, re, sys, threading, time, traceback
 from pathlib import Path
 
 VERSION='0.5.0'
-RELEASE=VERSION+' Beta 1'
+RELEASE=VERSION+' Beta 6'
 HOME=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'SplitForever'
 LIMIT=2*1024*1024
 UID=re.compile(r'[A-Za-z0-9_-]{1,64}')

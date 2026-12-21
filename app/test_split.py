@@ -119,8 +119,7 @@ class Integrations(unittest.TestCase):
             self.assertIn(installer.URL,out)
             if 'old' in raw:
                 self.assertIn('old',out)
-        with self.assertRaises(ValueError):
-            installer.configure('servers: [old]\n')
+        self.assertIn('old',installer.configure('servers: [old]\n'))
     def test_game_layout(self):
         import ctypes as c
         with patch.object(c,'WinDLL',MagicMock(),create=True):

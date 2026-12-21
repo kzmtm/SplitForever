@@ -141,6 +141,10 @@ class QueueActions:
         self.start_job((n,self.ledger.epoch,self.cfg['autoqueue'],None))
 
     def start_job(self,request):
+        if getattr(self,'map_window',None):
+            import windowing as win
+            self.map_window.withdraw()
+            win.setfront(self.host)
         self.juking=True
         self.keys_panel.hide()
         self.root.attributes('-alpha',0.0)

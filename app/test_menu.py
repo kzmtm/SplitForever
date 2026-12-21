@@ -12,7 +12,7 @@ class MenuTests(unittest.TestCase):
             for embedded in (True,False):
                 m=MagicMock()
                 menu.place_menu(SimpleNamespace(game=True,host=42,embedded=embedded),m)
-                m.geometry.assert_called_once_with('704x536+708+332')
+                m.geometry.assert_called_once_with('920x680+600+260')
                 m.deiconify.assert_called_once()
                 m.focus_force.assert_not_called()
                 self.assertLess([i[0] for i in m.method_calls].index('geometry'),
@@ -88,3 +88,21 @@ class MenuTests(unittest.TestCase):
             h.keyboard_menu=True
             menu.place_menu(h,m)
             m.focus_set.assert_called_once()
+
+class GeometryTests(unittest.TestCase):
+    def test_fit(self):
+        box=(-1600,0,1600,900)
+        self.assertEqual(menu.fit(box,None),(340,110,920,680))
+        self.assertEqual(menu.fit(box,[1500,-90,620,420]),(980,0,620,420))
+        self.assertEqual(menu.fit(box,['x',0,0,0]),menu.fit(box,None))
+        self.assertEqual(menu.fit((0,0,480,320),[0,0,960,720]),(0,0,480,320))
+        self.assertEqual(menu.fit(box,[0,0,-50,0]),(0,0,500,350))
+
+    def test_tabs(self):
+        widths=[83,137,70,109,69,66,81,66]
+        for w in range(435,1270):
+            rows=menu.tab_rows(w,widths)
+            self.assertEqual(sum(rows,[]),list(range(8)))
+            self.assertTrue(all(sum(widths[i] for i in row)<=w for row in rows))
+        self.assertEqual(len(menu.tab_rows(492,widths)),2)
+        self.assertEqual(len(menu.tab_rows(892,widths)),1)

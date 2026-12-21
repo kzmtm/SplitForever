@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import filedialog,messagebox,ttk
 from tkinter.scrolledtext import ScrolledText
 from diagnostics import VERSION,RELEASE
+from setup_hud import configure,URL
 
 ROOT=Path(__file__).resolve().parent
 LOCAL=Path(os.getenv('LOCALAPPDATA',Path.home()))
@@ -35,6 +36,30 @@ def plan(mode,extras=False,music=False,cfg=''):
           'floating':['--direct','--floating']}[mode]
     return jobs+[(MODES[mode][0],['setup_hud.py',*args])]
 
+def loader_files(cfg):
+    cfg=Path(cfg).resolve()
+    if cfg.name.lower()!='config.yaml' or not cfg.is_file():
+        raise ValueError('Select the config.yaml used by TMLoader.')
+    exe=cfg.with_name('TMLoader.exe')
+    if not exe.is_file():
+        raise ValueError('No TMLoader.exe beside this config.yaml. Finish setup and browse to the config in your TMLoader folder.')
+    raw=cfg.read_text(encoding='utf-8-sig')
+    if configure(raw)!=raw:
+        raise ValueError('The local server entry disappeared. Close TMLoader, finish this session and retry setup.')
+    return cfg,exe
+
+def launch_loader(cfg):
+    cfg,exe=loader_files(cfg)
+    import csv
+    task=Path(os.environ['SystemRoot'])/'System32'/'tasklist.exe'
+    report=subprocess.check_output([task,'/FI','IMAGENAME eq TMLoader.exe','/FO','CSV','/NH'],
+        timeout=5,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    if any(r and r[0].lower()=='tmloader.exe' for r in csv.reader(report.decode(errors='replace').splitlines())):
+        raise ValueError('TMLoader is already running. Close it completely, then click Open TMLoader again.')
+    env=os.environ.copy()
+    env['NO_PROXY']=','.join(filter(None,[env.get('NO_PROXY'),'127.0.0.1','localhost']))
+    subprocess.Popen([str(exe)],cwd=cfg.parent,env=env)
+
 def run(jobs,events):
     try:
         for i,(name,args) in enumerate(jobs,1):
@@ -48,7 +73,7 @@ def run(jobs,events):
                     if feed and line.strip()=='SF_FEED_READY':
                         events.put(('ready',child.stdin))
                     elif feed and line.strip()=='SF_INDEX_SENT':
-                        events.put(('feed','Release list sent   •   Latest launcher '+VERSION))
+                        events.put(('feed','Release list sent   •   Launcher '+('0.1.1' if '--legacy' in args else VERSION)))
                     elif feed and line.startswith('SF_PACKAGE_SENT '):
                         events.put(('feed','Package sent   •   '+line.split()[1]))
                     else:
@@ -66,8 +91,8 @@ class Wizard:
         root.title('SplitForever Setup  •  '+RELEASE)
         root.configure(bg=BG)
         root.tk.call('tk','scaling',96/72)
-        root.geometry('730x550')
-        root.minsize(680,510)
+        root.geometry('740x620')
+        root.minsize(700,590)
         root.protocol('WM_DELETE_WINDOW',self.close)
         self.busy=False
         self.pipe=None
@@ -75,6 +100,7 @@ class Wizard:
         self.extras=tk.BooleanVar(value=True)
         self.music=tk.BooleanVar(value=True)
         self.restore_panels=tk.BooleanVar(value=False)
+        self.legacy=tk.BooleanVar(value=False)
         self.cfg=tk.StringVar(value=str(LOCAL/'TMLoader'/'config.yaml'))
         self.events=queue.Queue()
         self.page=tk.Frame(root,bg=BG)
@@ -137,7 +163,10 @@ class Wizard:
             tk.Entry(row,textvariable=self.cfg,bg=CARD,fg=INK,insertbackground=INK,relief='flat',
                      font=('Segoe UI',10)).pack(side='left',fill='x',expand=True,ipady=8,padx=(0,8))
             self.button(row,'Browse…',self.browse).pack(side='right')
-            note='Close TMLoader and TMUF. Install will temporarily add http://127.0.0.1:48763/ if needed. Keep setup open until you finish playing.'
+            tk.Checkbutton(self.page,text='Use the 0.1.1 compatibility listing (same Beta 6 HUD)',
+                           variable=self.legacy,bg=BG,fg=INK,selectcolor=CARD,anchor='w',
+                           font=('Segoe UI',10)).pack(fill='x')
+            note='Close TMUF and TMLoader. Setup temporarily adds '+URL+' to this config. Use Open TMLoader when ready and keep setup open.'
         else:
             note=MODES[mode][1]+' Close any older HUD before continuing.'
         self.label(self.page,note,11,INK).pack(fill='x',pady=6)
@@ -153,6 +182,8 @@ class Wizard:
             messagebox.showerror('Configuration missing','Run TMLoader once and close it. Select its config.yaml with Browse.')
             return
         jobs=plan(self.mode.get(),self.extras.get(),self.music.get(),path)
+        if self.mode.get()=='loader' and self.legacy.get():
+            jobs[-1][1].append('--legacy')
         if self.restore_panels.get():
             jobs[-1][1].append('--restore-panels')
         self.start(jobs)
@@ -175,6 +206,31 @@ class Wizard:
                               state='disabled',relief='flat',padx=10,pady=8,height=9)
         self.log.pack(fill='both',expand=True)
         threading.Thread(target=run,args=(jobs,self.events),daemon=True).start()
+    def open_loader(self):
+        if not self.pipe:
+            return
+        try:
+            cfg=Path(self.cfg.get().strip().strip('"'))
+            _,exe=loader_files(cfg)
+            if not messagebox.askokcancel('Open TMLoader','Start this copy of TMLoader?\n'+str(exe)):
+                return
+            launch_loader(cfg)
+        except (OSError,ValueError,subprocess.SubprocessError) as exc:
+            messagebox.showerror('TMLoader',str(exc))
+            return
+        self.info.config(text='Waiting for TMLoader to fetch the list. Keep setup open while playing.')
+        self.root.after(15000,lambda session=self.pipe:self.check_request(session))
+
+    def check_request(self,session):
+        if self.pipe is not session or self.requested:
+            return
+        try:
+            loader_files(self.cfg.get().strip().strip('"'))
+            hint='Local check passed, but no list download yet. Check the loader update log and confirm that it uses the config shown below.'
+        except (OSError,ValueError) as exc:
+            hint=str(exc)
+        self.info.config(text=hint)
+
     def poll(self):
         for _ in range(120):
             try:
@@ -190,6 +246,8 @@ class Wizard:
                 self.status.config(text=data)
             elif kind=='ready':
                 self.pipe=data
+                self.requested=False
+                self.button(self.footer,'Open TMLoader',self.open_loader,True).pack(side='left')
                 self.bar.stop()
                 self.status.config(text='Ready   •   Open TMLoader now. Waiting for the release list request…')
                 self.info.config(text='Keep this window open while playing. Close TMUF and TMLoader before clicking Finish session.')
@@ -197,8 +255,9 @@ class Wizard:
                 self.finish.pack(side='right')
             elif kind=='feed':
                 if self.pipe:
+                    self.requested=True
                     self.status.config(text=data)
-                    self.info.config(text='Select SplitForever and play. Check F3 for HUD '+VERSION+'. Close the game and TMLoader before finishing this session.')
+                    self.info.config(text='Enable SplitForever in Products and play. Check F3 → Window for '+RELEASE+'. Close the game and TMLoader before finishing this session.')
                 self.log.config(state='normal')
                 self.log.insert('end',data+'\n')
                 self.log.see('end')

@@ -1,72 +1,42 @@
 """Local install and a short-lived, loopback-only TMLoader product feed."""
 import os,sys,shutil,json,hashlib,io,zipfile,venv,re,subprocess,threading
 from pathlib import Path
-from http.server import BaseHTTPRequestHandler,HTTPServer
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from http.client import HTTPConnection
 
 from diagnostics import trace,VERSION
 SRC=Path(__file__).resolve().parent
 URL='http://127.0.0.1:48763/'
-MODULES=['preferences.py','palette.py','input_window.py','capture_panel.py','input_panel.py','kacky_wheel.py','nowplaying.py','diagnostics.py','overlay.py','telemetry.py','core.py','services.py','club.py','windowing.py','display_mode.py','reader.py','digits.json','browser_panel.py','menu.py','jukebox.py']
+MODULES=['cloud_sync.py','preferences.py','palette.py','input_window.py','capture_panel.py','input_panel.py','kacky_wheel.py','nowplaying.py','diagnostics.py','overlay.py','telemetry.py','core.py','services.py','club.py','windowing.py','display_mode.py','reader.py','digits.json','browser_panel.py','menu.py','jukebox.py']
 
-# TMLoader installs only the launcher. The HUD is shared across these releases.
-RELEASES={
-    VERSION:'Private beta 1 - dashboard, Kacky browser, wheel, media and capture testing',
-    '0.2.24':'All Kacky maps, multi-sort and F3 capture recovery',
-    '0.2.23':'Jukebox paging and exact signed map matching',
-    '0.2.22':'Signed Kacky list searches with # and en dash',
-    '0.2.21':'Keep Medal HUD visible during F3',
-    '0.2.20':'Stable Medal capture updates',
-    '0.2.19':'Capture visibility fix and Kacky filters',
-    '0.2.18':'Compact playtime and music HUD',
-    '0.2.17':'Automatic online Kacky map linking',
-    '0.2.16':'Restore visible panels from F3 and stable startup',
-    '0.2.15':'Persistent HUD layout and live Medal attachment',
-    '0.2.14':'HUD colors and Medal window capture preset',
-    '0.2.13':'Keyboard steering fallback and optional stick display',
-    '0.2.12':'Independent input panel and pedal fallback',
-    '0.2.11':'Desktop capture preset and clip test',
-    '0.2.10':'HUD visibility recovery and Windows launch checks',
-    '0.2.9':'Separate F3 window and stable menu updates',
-    '0.2.8':'Release catalog, feed status and F3 HUD version',
-    '0.2.7':'Four-key input display with proportional steering',
-    '0.2.6':'Unfinished Kacky map wheel',
-    '0.2.5':'Unified setup wizard',
-    '0.2.4':'Optional Windows music and video controls',
-    '0.2.3':'Local diagnostic log and export',
-    '0.2.2':'Automatic borderless fullscreen and restore',
-    '0.2.1':'Reuse existing local feed on relaunch',
-    '0.2.0':'Embedded HUD, inputs, Kacky and jukebox',
-    '0.1.1':'Added ordinal 1 and Windows load check',
-}
-
-def resources():
+def resources(legacy=False):
+    # Both entries use the same verified bootstrap. Serve only one at a time.
+    number='0.1.1' if legacy else VERSION
+    name='SplitForever-'+number+'.zip'
     dll=(SRC/'SplitForever.dll').read_bytes()
-    files={}
-    versions={}
-    for number,notes in RELEASES.items():
-        stream=io.BytesIO()
-        with zipfile.ZipFile(stream,'w') as z:
-            z.writestr(zipfile.ZipInfo('SplitForever.dll'),dll)
-            # Preserve the original 0.1.1 archive. New packages carry release
-            # metadata without adding any files to the game directory.
-            if number!='0.1.1':
-                z.comment=('SplitForever '+number+' | '+notes).encode('utf8')
-        name='SplitForever-'+number+'.zip'
-        files['/'+name]=payload=stream.getvalue()
-        versions[number]=dict(executable='SplitForever.dll',download_link=URL+name,
-            hash_sha256=hashlib.sha256(payload).hexdigest(),changelog=notes)
+    stream=io.BytesIO()
+    with zipfile.ZipFile(stream,'w') as z:
+        z.writestr(zipfile.ZipInfo('SplitForever.dll'),dll)
+    payload=stream.getvalue()
+    version=dict(executable='SplitForever.dll',download_link=URL+name,
+                 hash_sha256=hashlib.sha256(payload).hexdigest(),changelog='Added ordinal 1 and Windows load check' if legacy else 'SplitForever 0.5.0 Beta 6 launcher')
     product=dict(name='SplitForever',author='SplitForever',type='modification',
-                 description='Shared HUD launcher. Check F3 for the running HUD version.',
-                 homepage='',versions=versions)
+                 description='Per-map practice dashboard for TM Forever',homepage='',versions={number:version})
     feed=dict(api=1,game='TmForever',products={'SplitForever':product})
-    files['/index.json']=json.dumps(feed).encode()
-    return files
+    return {'/index.json':json.dumps(feed).encode(),'/'+name:payload}
 
 def without_feed(text):
     # Only touch exact server entries, never comments or other configuration keys.
     active=None
     kept=[]
     for line in text.splitlines(keepends=True):
+        # Only remove the exact leading entry inserted into a flow sequence.
+        flow=re.fullmatch(r"( *servers: *\[ *)(.*?)( *\] *(?:#.*)?)(\r?\n)?",line)
+        if flow:
+            first,sep,other=flow[2].partition(',')
+            if first.strip().strip("'"+chr(34))==URL:
+                line=flow[1]+other.lstrip()+flow[3]+(flow[4] or '')
+            active=None
         header=re.fullmatch(r'([ \t]*)servers:\s*(?:#.*)?',line)
         if header:
             active=len(header[1])
@@ -93,6 +63,10 @@ def configure(text):
         if not m:
             continue
         lead,rest=m.groups()
+        inline=re.fullmatch(r"( *servers: *\[ *)(.*?)( *\] *(?:#.*)?)(\r?\n)?",line)
+        if inline:
+            lines[i]=inline[1]+"'"+URL+"'"+(", " if inline[2] else "")+inline[2]+inline[3]+(inline[4] or '')
+            return ''.join(lines)
         if rest and rest!='[]' and not rest.startswith('#'):
             raise ValueError('Unsupported servers format. Add '+URL+' to servers manually.')
         indent=lead+'  '
@@ -107,29 +81,97 @@ def configure(text):
         return ''.join(lines)
     return text.rstrip()+"\nservers:\n  - '"+URL+"'\n"
 
+def prioritize(text):
+    """Move our existing block entry first without rewriting unrelated YAML."""
+    lines=text.splitlines(keepends=True)
+    first=None
+    for i,line in enumerate(lines):
+        if re.fullmatch(r' *servers: *(?:#.*)?',line.rstrip('\r\n')):
+            first=i+1
+            continue
+        if first is None or not line.strip() or line.lstrip().startswith('#'):
+            continue
+        if not re.match(r'^ *- +',line):
+            first=None
+            continue
+        if without_feed('servers:\n'+line)=='servers:\n':
+            if i==first:
+                return text
+            # Preserve the final newline even if the last entry had none.
+            if not line.endswith('\n'):
+                lines[i]=line+('\r\n' if '\r\n' in text else '\n')
+            lines.insert(first,lines.pop(i))
+            return ''.join(lines)
+    return text
+
+def restore_order(before,staged,current):
+    # Restore only the changed region. Leave concurrent edits untouched.
+    old=before.splitlines(keepends=True)
+    new=staged.splitlines(keepends=True)
+    if len(old)!=len(new):
+        return current
+    changed=[i for i,(a,b) in enumerate(zip(old,new)) if a!=b]
+    if not changed:
+        return current
+    start,end=changed[0],changed[-1]+1
+    while start and not re.match(r"^ *servers:",new[start]):
+        start-=1
+    block=''.join(new[start:end])
+    if current.count(block)==1:
+        return current.replace(block,''.join(old[start:end]),1)
+    return current
+
 def handler(files):
     class Feed(BaseHTTPRequestHandler):
         def do_HEAD(self):
             self.do_GET(True)
         def do_GET(self,head=False):
-            path='/'+self.path.split('?')[0].lstrip('/')
+            path=self.path.removeprefix(URL).split('?')[0]
+            path='/'+path.lstrip('/')
             if path=='/':
                 path='/index.json'
             if path not in files:
+                trace.event('feed_unknown_path')
+                print('Local request received for an unknown file. Check the loader log.',flush=True)
                 self.send_error(404)
                 return
-            trace.event('feed_request',index=path=='/index.json')
+            probe=self.headers.get('X-SplitForever-Probe')=='1'
+            if not probe:
+                trace.event('feed_request',index=path=='/index.json',head=head)
             body=files[path]
             self.send_response(200)
             self.send_header('Content-Type','application/json' if path.endswith('.json') else 'application/zip')
             self.send_header('Cache-Control','no-store, max-age=0')
             self.send_header('Content-Length',str(len(body)))
             self.end_headers()
+            if head and not probe:
+                print('Local server received a HEAD request. Waiting for download.',flush=True)
             if not head:
                 self.wfile.write(body)
                 self.wfile.flush()
+                if probe: return
                 print('SF_INDEX_SENT' if path=='/index.json' else 'SF_PACKAGE_SENT '+path[1:],flush=True)
     return Feed
+
+def probe_feed(address,legacy):
+    # Use a real HTTP round trip without counting it as a TMLoader request.
+    def fetch(path):
+        conn=HTTPConnection(*address,timeout=4)
+        try:
+            conn.request('GET',path,headers={'X-SplitForever-Probe':'1'})
+            response=conn.getresponse()
+            if response.status!=200:
+                raise RuntimeError('Local loader check failed: '+str(response.status))
+            return response.read()
+        finally:
+            conn.close()
+    expected=resources(legacy)
+    if fetch('/index.json')!=expected['/index.json']:
+        raise RuntimeError('Unexpected local catalog')
+    for key in expected:
+        if key.endswith('.zip') and fetch(key)!=expected[key]:
+            raise RuntimeError('Unexpected local launcher ZIP')
+    print('Self-check passed: local index and launcher ZIP match. Waiting for TMLoader.')
 
 def check_runtime(home):
     # Test the interpreter the DLL launches. A working console Python alone
@@ -223,7 +265,7 @@ def install():
     if cfg.name.lower()!='config.yaml' or not cfg.is_file():
         sys.exit('Run the installed TMLoader once, close it, then retry.')
     try:
-        http=HTTPServer(('127.0.0.1',48763),handler(resources()))
+        http=ThreadingHTTPServer(('127.0.0.1',48763),handler(resources('--legacy' in sys.argv)))
     except OSError as exc:
         if getattr(exc,'winerror',None)==10048 or exc.errno in (98,10048):
             sys.exit('Port 48763 is in use. Close the other SplitForever wizard before relaunching.')
@@ -234,10 +276,12 @@ def install():
 def feed_session(cfg,http,wizard=False):
     old=cfg.read_bytes()
     raw=old.decode('utf-8-sig')
-    new=configure(raw)
+    configured=configure(raw)
+    new=prioritize(configured)
+    moved=new!=configured
     temporary=new!=raw
     if temporary:
-        print('Close TMLoader. This temporarily adds',URL,'to',cfg)
+        print('Temporarily placing the local server first in',cfg)
         if not wizard and input('Continue? [y/N] ').strip().lower()!='y':
             return
         backup=cfg.with_name('config.before-SplitForever.yaml')
@@ -259,7 +303,11 @@ def feed_session(cfg,http,wizard=False):
     try:
         worker.start()
         trace.event('feed_ready',temporary=temporary)
-        print('Offering launcher releases '+', '.join(RELEASES))
+        legacy='--legacy' in sys.argv
+        if isinstance(http,ThreadingHTTPServer):
+            probe_feed(http.server_address,legacy)
+        print('Config:',cfg)
+        print('Offering SplitForever launcher', '0.1.1' if legacy else VERSION)
         print('Open TMLoader. Select SplitForever, then Play. Keep this window open.')
         if wizard:
             print('SF_FEED_READY',flush=True)
@@ -276,7 +324,7 @@ def feed_session(cfg,http,wizard=False):
                 replace(old,current)
             else:
                 text=current.decode('utf-8-sig')
-                cleaned=without_feed(text)
+                cleaned=restore_order(raw,new,text) if moved else without_feed(text)
                 if cleaned!=text:
                     replace((b'\xef\xbb\xbf' if current.startswith(b'\xef\xbb\xbf') else b'')+cleaned.encode('utf8'),current)
                 elif URL in text:
