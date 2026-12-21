@@ -1,3 +1,25 @@
+# 0.5.0 Beta 6 — First public beta
+
+Download SplitForeverSetup.exe for the complete wizard in one file. The Windows ZIP remains available for manual extraction. Both packages run the same HUD and preserve your local map data. See [installation](INSTALL.md) for Python and TMLoader setup.
+
+# 0.5.0 Beta 5 — Top bar and detachable Kacky maps
+
+F3 opens a top bar with eight dropdown sections. Choose Window for the previous movable layout. Eject Kacky maps to keep browsing independently of F3.
+
+# 0.5.0 Beta 4 — F3 menu
+
+Drag, resize and reset the settings window. The navigation bar keeps all eight destinations visible and highlights the active page. Scroll oversized pages independently.
+
+# 0.5.0 Beta 3 — Cloud sync test build
+
+Optional private drive sync for per-map totals and favorites. See README before importing older local histories.
+
+# 0.5.0 Beta 2 — TMLoader test build
+
+- Test the local index and launcher archive before showing Ready.
+- Put the local server first for the session. Start TMLoader from its configuration folder.
+- Serve one launcher version and offer an optional 0.1.1 compatibility listing.
+
 # 0.5.0 Beta 1
 
 First private testing package, based on the 0.2.24 release candidate. TMLoader displays 0.5.0. The wizard and F3 identify Beta 1.

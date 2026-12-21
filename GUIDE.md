@@ -1,8 +1,12 @@
-# SplitForever 0.5.0 | TM United Forever
+# SplitForever player guide
 
-This beta keeps the working 0.1.1 x86 bootstrap. The installer now handles an existing server entry. The racing HUD can stay embedded in TMUF. F3 opens a separate borderless window centered over the game to prevent the game from painting over the menu. It hides when you switch away and returns when you switch back. It has no Direct3D rendering hook. Use windowed or borderless mode. Exclusive fullscreen and OBS Game Capture may not show child windows. Check OBS Display Capture before streaming.
+[Installation and launch modes](INSTALL.md) · [Feature overview](README.md)
 
-## 0.5.0 private beta
+Press **F3** for the top bar. Hover to preview, click to pin and click the pinned tab to collapse it. Choose **Window** to drag the menu by its title and resize it by its lower-right corner. Double-click the title to reset it. **Top bar** restores the dropdown layout.
+
+Choose **Kacky maps → Eject maps** to keep browsing independently of F3. Drag or resize the separate window. **Dock in F3** returns the browser with its search and selection.
+
+## Kacky maps
 
 Open F3 → Kacky maps. **All** and **Edition** are selected on first use. Records and edition membership load in the background. Public maps are cached in hunting-maps.json for a day. Refresh updates the catalogue and any configured profile. KK ? means the edition has not been matched yet. Unknown means the profile has no confirmed status. Unknown maps stay out of Finned, Unfinned and the wheel.
 
@@ -42,7 +46,7 @@ Ctrl+F10 refreshes the windows and retries Medal attachment while preserving the
 
 The HUD still needs its launcher after a reboot. Saving settings does not start a Windows background service.
 
-## F3 → Settings → Colors
+## F3 → Colors
 
 Select a swatch and use Pick color or enter a six-digit hex color and click Apply hex. The preview and racing panels update immediately. Press F3 to save. Undo changes restores the palette from when you opened F3. Defaults restores the original theme. The menu retains its own colors for readability.
 
@@ -90,26 +94,21 @@ SplitForever does not start a recorder, upload files or change Medal settings. T
 
 ## Restore a missing overlay
 
-Close the old HUD, game and loader before updating. Use Setup.cmd → TMLoader and leave the wizard open when launching the game. Use windowed or borderless mode. The installer checks that both the console and windowed Python runtimes can start Tk and import the installed HUD.
+Close the old HUD, game and loader before updating. Use the setup wizard → TMLoader and leave the wizard open when launching the game. Use windowed or borderless mode. The installer checks that both the console and windowed Python runtimes can start Tk and import the installed HUD.
 
 - In the game press Ctrl+F10 to refresh the windows. Press Ctrl+Shift+F10 only if you want to reset your layout. This shortcut requires the HUD process to be running. It also brings an open F3 window forward.
-- If nothing appears, close the game, disable SplitForever in TMLoader, start one game and wait for the main menu. Click Recover HUD on the start page of Setup.cmd, then switch back to TMUF. This runs a separate HUD for this session, skipping optional package downloads and preserving your saved layout. Do not enable a second instance.
+- If nothing appears, close the game, disable SplitForever in TMLoader, start one game and wait for the main menu. Click Recover HUD on the start page of the wizard, then switch back to TMUF. This runs a separate HUD for this session, skipping optional package downloads and preserving your saved layout. Do not enable a second instance.
 - If the overlay still fails to appear, use Export log on the wizard start page after closing the game. The debug.log includes startup checks and window visibility when diagnostics are enabled.
 
-## One setup wizard
+## Setup wizard
 
-1. Extract the entire ZIP into a fresh folder. Keep **Setup.cmd** beside the **app** folder. Close the old HUD and finish any previous setup session. Use Windows with 64-bit Python 3.11 or 3.12 including Tk, venv and the Python launcher.
-2. Double-click **Setup.cmd**. Choose **TMLoader** for normal play, **Direct** or **Floating** to attach to a running game, or **Install only** to update the HUD without starting a session. Select **Next**.
-3. Leave Kacky and Music checked for all features. Setup checks existing packages and downloads missing ones from PyPI. Kacky support uses Playwright, Pillow, NumPy and an installed Microsoft Edge. Music uses PyWinRT. Clear both for offline setup. Unchecking does not uninstall packages. The private runtime, saved settings and map database stay in %LOCALAPPDATA%\SplitForever.
-4. For **TMLoader**, run the loader once and close it and the game before setup. Browse to config.yaml if needed. Click **Install and start**. After the 32-bit DLL check, setup reuses the local server entry or temporarily adds http://127.0.0.1:48763/ with a backup. Wait for Ready, open TMLoader, select SplitForever 0.5.0 and play. Keep setup and its console open. After closing TMUF and TMLoader click **Finish session** to stop the server and remove any entry added for this session. Reopen Setup.cmd each time you need the local feed.
-5. For **Direct** or **Floating**, leave SplitForever unchecked in TMLoader and launch one TMUF client before clicking **Install and start**. Floating uses a separate overlay for troubleshooting. Use Direct or TMLoader to return to your saved preferences. Close the HUD to return to setup.
-6. The start page also offers **Preview demo**, **Export log** and **Run tests**. The demo uses simulated data, saves no preferences and sends no chat commands. Double-click the HUD or use F3 to open its menu. Close the demo to return.
+Run **SplitForeverSetup.exe** or use **Setup.cmd** from the extracted Windows ZIP. See [installation](INSTALL.md) for Python, optional dependencies and TMLoader.
 
 ## Which version is running?
 
-The F3 header displays the HUD version. Setup installs the HUD separately in %LOCALAPPDATA%\SplitForever. The launcher DLL from 0.1.1 starts the same local HUD as 0.5.0. Choosing an older launcher entry does not roll the HUD back. Avoid the incompatible 0.1.0 DLL.
+The movable F3 window header displays the HUD version. Setup installs the HUD separately in %LOCALAPPDATA%\SplitForever. The launcher DLL from 0.1.1 starts the same local HUD as 0.5.0. Choosing an older launcher entry does not roll the HUD back. Avoid the incompatible 0.1.0 DLL.
 
-The local feed lists launcher packages from 0.1.1 through 0.5.0. Use Setup.cmd → TMLoader and wait for Ready before opening TMLoader. Direct, Floating and Install only do not publish a feed. If only older entries appear, check the wizard.
+The local feed offers a single 0.5.0 launcher or the original 0.1.1 listing in compatibility mode. Setup temporarily prioritizes its server. Click **Open TMLoader** to start the copy next to config.yaml. Use the setup wizard → TMLoader and wait for Ready before opening TMLoader. Direct, Floating and Install only do not publish a feed. If only older entries appear, check the wizard.
 
 - **Waiting for the release list request** means the wizard has not served the list yet. Close all TMLoader windows and restart TMLoader while this wizard stays open. Check that Browse points to the config.yaml for that installation.
 - **Release list sent** means the server delivered the catalog to a client. It cannot confirm the loader accepted or displayed it.
@@ -129,7 +128,7 @@ Select Kacky support during setup. Enter your hunting player ID in Settings. Ope
 
 ## Music and video • off by default
 
-1. Close the HUD. From the extracted folder run **Setup.cmd** with Music support selected once with internet access. It installs PyWinRT packages into SplitForever's private Python environment. Use Windows 10 or 11 and 64-bit Python 3.11 or 3.12.
+1. Close the HUD. Run **SplitForeverSetup.exe** with Music support selected once with internet access. It installs PyWinRT packages into SplitForever's private Python environment. Use Windows 10 or 11 and 64-bit Python 3.11 or 3.12.
 2. Choose TMLoader or Direct on the start page and complete setup.
 3. Open **F3 → Music** and enable **Show music and video on the HUD**. Press F3 again to save. For a simulated preview use **Preview demo** without installing media packages.
 4. Start playback in a player or browser that shares its session with Windows. The HUD follows the session chosen by Windows and shows the title, artist or channel when available, and playback status. Use Previous, Play/Pause and Next in F3. Unsupported buttons stay disabled. The racing HUD remains click-through.
@@ -140,7 +139,7 @@ Titles can appear on stream. SplitForever saves only the on/off preference for t
 
 1. Close the existing HUD and game. Install this version with the same launcher you used before. Either **TMLoader** in setup or **Direct** in setup collects live data. Demo mode does not log.
 2. Reproduce the problem. For input or timer issues, drive, steer both ways, respawn and restart. For map issues, open F3, refresh the Kacky list and hover over a map. Queue only if you actually want to send a request. The logger does not initiate any queue requests or add any game controls.
-3. In **F3 → Settings** select **Export log**. A folder containing one debug.log opens. If the game or HUD closes unexpectedly, run **Setup.cmd → Export log** in the extracted folder instead. It works without a running game or the optional packages. For a startup problem, export after trying the updated launcher.
+3. In **F3 → Settings** select **Export log**. A folder containing one debug.log opens. If the game or HUD closes unexpectedly, run **SplitForeverSetup.exe → Export log** instead. It works without a running game or the optional packages. For a startup problem, export after trying the updated launcher.
 4. Review the file and share only that debug.log if you want help. No automatic uploads. Do not send your settings, raw error.log, account details, or database.
 
 The exporter merges recent HUD and setup events in UTC order into %LOCALAPPDATA%\SplitForever\Reports\<timestamp>\debug.log. It can include several sessions. Each event has a random session tag. The original debug.log and setup.log each rotate around 2 MiB and retain one previous file. Exported copies remain until you remove them.
@@ -191,3 +190,20 @@ Use on a server that permits this feature. Start with chat and any old list clos
 - **Run tests** runs the automated suite. Tests cover counters, migration-compatible tables, profile parsing, signed controls, ID limits, simulated 44-page navigation, cancellation and the DLL package. The recognition templates were calibrated and checked on 35 rows across the three provided screenshots. Those checks do not establish performance on new screenshots. Live TMUF embedding, networking, chat delivery and page clicks need Windows validation.
 - To uninstall, disable the mod, close the game and TMLoader, finish the local feed console and remove the extracted folder. Preserve the stats file before removing the installed folder. From the source repository root, rebuild the bootstrap with sh app/native/build.sh on Linux with GCC -m32 and GNU binutils i386pe. verify.py checks the distributed binary hash.
 - Reference implementations and data sources include Tomashu's TMLoader, AroPix/ForeverRPC, SuperKulPerson/TMFDisplay (including TMFDisplay Inputs), https://kackiestkacky.com/hunting, https://api.mania.exchange/methods/43 and https://docs.xaseco.org/commands.php. The UI and local counters are independent of those projects.
+
+## Cloud sync on two PCs
+
+Enable sync only in the live HUD. Back up %LOCALAPPDATA%\SplitForever before testing. Use a fresh, private folder in OneDrive or Google Drive for desktop, available offline on both PCs. Your drive account controls access. The public Kacky Hunting player ID selects a profile. SplitForever never requests a Kacky password.
+
+1. On PC 1 open F3 → Settings, enter your numeric Kacky player ID and save with F3.
+2. Reopen F3 → Cloud → Choose folder. Select the private folder. Choose Yes to import this PC's existing confirmed totals if they belong to you. Earlier versions recorded all players together. Choose No on shared computers.
+3. Click Sync now. Wait for the drive app to finish uploading. Folder checked only confirms local file access.
+4. On PC 2 repeat the steps using the same ID and same synced folder. Choose No if you already copied the first PC’s history. Import only independent histories. After the drive finishes downloading, use Sync now or wait about 30 seconds. The panel should report one other PC.
+
+The folder holds one JSON snapshot per PC in SplitForever/<player ID>. It contains the player ID, a random device ID, confirmed map UIDs, playtime, respawns, finish counts and favorite changes. Anyone with access to the folder can read or modify these files. No passwords, logs, key presses, titles or screens are uploaded by SplitForever. Keep the folder private.
+
+Each device contributes its own totals. Repeated syncs do not add the same snapshot twice. Simultaneous favorite edits resolve by change counter, then device ID. Session counters and provisional title matches stay local. Official rankings, records and other online stats still come from their original services.
+
+After linking, this PC uses maps-<player ID>.sqlite3 in the local SplitForever folder. The original maps.sqlite3 remains untouched by imports. Do not copy a linked database between PCs or put it in the synced folder. Each PC needs a distinct device ID. Use one HUD at a time on each PC.
+
+Offline play stays saved locally. Sync retries automatically. Disconnect stops new sync jobs on this PC and keeps the local profile and cached totals. An in-flight transfer may complete. Disconnect all PCs before deleting cloud files. Reconnect to the same folder to resume.
